@@ -27,51 +27,77 @@ package main
 
 import (
 	"fmt"
+	"math/rand"
 	"slices"
 	"sort"
 	"strings"
+
+	"github.com/brianvoe/gofakeit/v7"
 )
 
 func main() {
-	//sequence := generateSequence(10, 20)
-	sequence := []string{"пятак", "пятка", "тяпка", "листок", "слиток", "столик", "стол"}
+	sequence := generateSequence(10, 20)
+	//sequence := []string{"пятак", "пятка", "тяпка", "листок", "слиток", "столик", "стол"}
 	fmt.Println(sequence)
-
+	fmt.Println()
+	fmt.Println("Slow word-check anagram detector")
 	anagrams := FindAnagrams(sequence)
 	for key, val := range anagrams {
 		fmt.Printf("%s: %s\n", key, val)
 	}
 	fmt.Println()
+	fmt.Println("Fast rune-sorting anagram detector")
 	anagrams2 := FindAnagramsSort(sequence)
 	for key, val := range anagrams2 {
 		fmt.Printf("%s: %s\n", key, val)
 	}
 }
 
-/*func generateSequence(minElements, maxElements int) []string {
-	//TODO: gofakeit - generate sequence + force anagrams
-}*/
+// #region Input generation (ANAGRAM)
+func generateSequence(minElements, maxElements int) []string {
+	var result []string
+	word := gofakeit.Word()
+	result = append(result, word)
+	for i := 0; i <= minElements+rand.Intn(maxElements-minElements); i++ {
+		if rand.Intn(2) == 1 { //  random bool
+			anagram := generateAnagram(word)
+			result = append(result, anagram)
+		} else {
+			word = gofakeit.Word()
+			result = append(result, word)
+		}
+	}
+	return result
+}
+
+// Генерация анаграммы из строки
+func generateAnagram(s string) string {
+	runes := []rune(s)
+	rand.Shuffle(len(runes), func(i, j int) {
+		runes[i], runes[j] = runes[j], runes[i]
+	})
+	return string(runes)
+}
+
+//#endregion
 
 // #region Letter sorting, complexity O(n * m log m)
 func FindAnagramsSort(words []string) map[string][]string {
 	if len(words) == 0 {
-		return make(map[string][]string)
-	}
-	lowercaseWords := make([]string, len(words))
-	for i, val := range words {
-		lowercaseWords[i] = strings.ToLower(val)
+		return nil
 	}
 	anagramMap := make(map[string][]string)
-	for _, word := range lowercaseWords {
-		sortedWord := sortLetters(word)
-		anagramMap[sortedWord] = append(anagramMap[sortedWord], word)
+	for _, val := range words { // O(n)
+		lowercaseWord := strings.ToLower(val)
+		sortedWord := sortLetters(lowercaseWord) // O(m *log m) - т.к. quickSort
+		anagramMap[sortedWord] = append(anagramMap[sortedWord], lowercaseWord)
 	}
+
 	result := make(map[string][]string)
-	for _, values := range anagramMap {
+	for _, values := range anagramMap { // Приведение в красивый вид O(n * m log m) - опциональное, можно на выход сразу давать anagramMap
 		if len(values) <= 1 {
 			continue
 		}
-
 		sort.Strings(values)
 		result[values[0]] = values
 	}
@@ -88,7 +114,7 @@ func sortLetters(word string) string {
 
 // #endregion
 
-// #region Word comparison, complexity bad - O(n^2 * m)
+// #region Word comparison, complexity bad - O(n^2 * m), removes duplicates
 func FindAnagrams(words []string) map[string][]string {
 	result := make(map[string][]string)
 
@@ -97,7 +123,7 @@ func FindAnagrams(words []string) map[string][]string {
 	}
 	lengthSlice := make([]int, 0)
 	lowercaseWords := make([]string, len(words))
-	for i, val := range words {
+	for i, val := range words { //
 		lowercaseWords[i] = strings.ToLower(val)
 		if !slices.Contains(lengthSlice, len(val)) {
 			lengthSlice = append(lengthSlice, len(val))
