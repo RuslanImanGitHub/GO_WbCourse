@@ -24,7 +24,7 @@ func main() {
 	ConditionBoolAtomic()
 	time.Sleep(3 * time.Second)
 
-	// Chans ^_^
+	// Chans
 	BoolChan()
 	time.Sleep(3 * time.Second)
 	CloseChan()
@@ -96,7 +96,7 @@ func CloseChan() {
 
 	//Worker
 	go func() {
-		fmt.Println("CloseChan started ^_^")
+		fmt.Println("CloseChan started")
 		for {
 			if _, ok := <-stopperChan; !ok {
 				fmt.Println("CloseChan stopped")
@@ -118,7 +118,7 @@ func BoolChan() {
 
 	//Worker
 	go func() {
-		fmt.Println("BoolChan started ^_^")
+		fmt.Println("BoolChan started")
 		for {
 			select {
 			case signal := <-done:
